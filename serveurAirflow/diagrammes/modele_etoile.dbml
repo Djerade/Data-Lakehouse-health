@@ -1,0 +1,386 @@
+//Tables (based on the selection criteria)
+//--configured at schema: iceberg.marts_rh
+Table "dim_agent" {
+  "systeme" "varchar"
+  "id_agent" "varchar"
+  "sexe" "varchar"
+  "annee_naissance" "bigint"
+  "est_actif" "boolean"
+  "poste" "varchar"
+  "categorie" "varchar"
+  "date_embauche" "date"
+  "id_site_systeme" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: "Agents iHRIS + Frappe HR (sans nom), \u00e9tablissement d'affectation actuel."
+}
+//--configured at schema: iceberg.marts_commun
+Table "dim_date" {
+  "date_jour" "date"
+  "annee" "bigint"
+  "trimestre" "bigint"
+  "mois" "bigint"
+  "semaine_iso" "bigint"
+  "annee_semaine_iso" "bigint"
+  "jour_semaine" "bigint"
+  "debut_mois" "date"
+  "periode_dhis2_mois" "varchar"
+  "periode_dhis2_trimestre" "varchar"
+  "periode_dhis2_semaine" "varchar"
+
+  Note: ""
+}
+//--configured at schema: iceberg.marts_commun
+Table "dim_etablissement" {
+  "uid_dhis2" "varchar"
+  "nom" "varchar"
+  "code" "varchar"
+  "niveau" "integer"
+  "uid_parent" "varchar"
+  "uid_niveau_2" "varchar"
+  "region" "varchar"
+  "uid_niveau_3" "varchar"
+  "district" "varchar"
+  "date_ouverture" "date"
+  "date_fermeture" "date"
+  "est_ouvert" "boolean"
+
+  Note: "R\u00e9f\u00e9rentiel des \u00e9tablissements (unit\u00e9s d'organisation DHIS2), pivot de tous les domaines."
+}
+//--configured at schema: iceberg.marts_clinique
+Table "dim_patient" {
+  "systeme" "varchar"
+  "id_patient" "varchar"
+  "sexe" "varchar"
+  "annee_naissance" "bigint"
+  "region_residence" "varchar"
+  "district_residence" "varchar"
+
+  Note: "Patients pseudonymis\u00e9s (OpenMRS, OpenELIS). Acc\u00e8s \u00e0 r\u00e9server (tag nominatif)."
+}
+//--configured at schema: iceberg.marts_commun
+Table "dim_produit" {
+  "systeme" "varchar"
+  "id_produit_systeme" "varchar"
+  "code_systeme" "varchar"
+  "nom" "varchar"
+  "unite" "varchar"
+  "code_produit" "varchar"
+  "methode" "varchar"
+
+  Note: "Produits de tous les syst\u00e8mes de stock, avec leur code produit commun."
+}
+//--configured at schema: iceberg.marts_climat
+Table "fct_climat_mensuel" {
+  "mois" "date"
+  "zone" "varchar"
+  "ndvi_moyen" "double"
+  "temperature_surface_moyenne_c" "double"
+  "temperature_surface_max_c" "double"
+  "nb_mesures" "bigint"
+
+  Note: "NDVI et temp\u00e9rature de surface moyens par mois (Earth Engine). Pr\u00e9cipitations CHIRPS, ERA5-Land et population WorldPop \u00e0 ajouter une fois leurs rasters convertis en statistiques par zone."
+}
+//--configured at schema: iceberg.marts_rh
+Table "fct_conges" {
+  "id_conge" "varchar"
+  "id_agent" "varchar"
+  "type_conge" "varchar"
+  "debut" "date"
+  "fin" "date"
+  "nb_jours" "double"
+  "statut" "varchar"
+  "demande_le" "date"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: ""
+}
+//--configured at schema: iceberg.marts_clinique
+Table "fct_consultations" {
+  "id_rencontre" "varchar"
+  "id_visite" "varchar"
+  "id_patient" "varchar"
+  "sexe" "varchar"
+  "age_annees" "bigint"
+  "tranche_age" "varchar"
+  "type_rencontre" "varchar"
+  "statut" "varchar"
+  "date_consultation" "date"
+  "debut_le" "timestamp(6) with time zone"
+  "site_openmrs" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: "Une ligne par consultation OpenMRS, avec tranche d'\u00e2ge et \u00e9tablissement DHIS2."
+}
+//--configured at schema: iceberg.marts_labo
+Table "fct_delais_rendu" {
+  "mois" "date"
+  "systeme" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+  "code_analyse" "varchar"
+  "analyse" "varchar"
+  "nb_resultats" "bigint"
+  "nb_avec_delai" "bigint"
+  "delai_moyen_heures" "decimal(26,6)"
+  "delai_median_heures" "real"
+  "delai_p90_heures" "real"
+  "nb_rendus_24h" "bigint"
+
+  Note: "D\u00e9lai r\u00e9ception -> r\u00e9sultat (moyenne, m\u00e9diane, 90e centile, part en 24 h) par mois."
+}
+//--configured at schema: iceberg.marts_clinique
+Table "fct_diagnostics" {
+  "id_condition" "varchar"
+  "id_patient" "varchar"
+  "id_rencontre" "varchar"
+  "code_diagnostic" "varchar"
+  "diagnostic" "varchar"
+  "statut_clinique" "varchar"
+  "statut_verification" "varchar"
+  "date_diagnostic" "date"
+  "sexe" "varchar"
+  "age_annees" "bigint"
+  "uid_dhis2" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: ""
+}
+//--configured at schema: iceberg.marts_documents
+Table "fct_documents" {
+  "mois" "timestamp(6) with time zone"
+  "dossier" "varchar"
+  "format" "varchar"
+  "nb_documents" "bigint"
+  "taille_mo" "decimal(29,9)"
+
+  Note: "Nombre et taille des documents Alfresco par mois, dossier et format."
+}
+//--configured at schema: iceberg.marts_rh
+Table "fct_effectifs" {
+  "systeme" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+  "poste" "varchar"
+  "categorie" "varchar"
+  "sexe" "varchar"
+  "nb_agents" "bigint"
+
+  Note: "Effectifs actifs par \u00e9tablissement, poste et sexe."
+}
+//--configured at schema: iceberg.marts_surveillance
+Table "fct_evenements_quotidiens" {
+  "date_evenement" "date"
+  "uid_programme" "varchar"
+  "uid_dhis2" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+  "statut" "varchar"
+  "nb_evenements" "bigint"
+
+  Note: "\u00c9v\u00e9nements tracker DHIS2 compt\u00e9s par jour, programme, \u00e9tablissement et statut."
+}
+//--configured at schema: iceberg.marts_surveillance
+Table "fct_indicateurs" {
+  "uid_donnee" "varchar"
+  "donnee" "varchar"
+  "uid_combinaison" "varchar"
+  "combinaison" "varchar"
+  "uid_combinaison_attribut" "varchar"
+  "periode" "varchar"
+  "type_periode" "varchar"
+  "debut_periode" "date"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+  "valeur" "double"
+
+  Note: "Valeurs agr\u00e9g\u00e9es DHIS2 (saisies) par \u00e9l\u00e9ment, d\u00e9sagr\u00e9gation, p\u00e9riode et \u00e9tablissement."
+}
+//--configured at schema: iceberg.marts_logistique
+Table "fct_mouvements" {
+  "systeme" "varchar"
+  "id_ligne" "varchar"
+  "id_mouvement" "varchar"
+  "type_mouvement" "varchar"
+  "statut" "varchar"
+  "date_mouvement" "date"
+  "id_site_systeme" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+  "id_produit_systeme" "varchar"
+  "code_produit" "varchar"
+  "produit" "varchar"
+  "lot" "varchar"
+  "sens" "integer"
+  "nb_unites" "double"
+  "quantite_signee" "double"
+  "montant_ttc" "double"
+
+  Note: "Lignes de mouvements de stock (hors annul\u00e9s), quantit\u00e9 sign\u00e9e (+ entr\u00e9e, - sortie)."
+}
+//--configured at schema: iceberg.marts_clinique
+Table "fct_prescriptions" {
+  "id_prescription" "varchar"
+  "id_patient" "varchar"
+  "id_rencontre" "varchar"
+  "id_medicament" "varchar"
+  "medicament" "varchar"
+  "statut" "varchar"
+  "intention" "varchar"
+  "date_prescription" "date"
+  "uid_dhis2" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: ""
+}
+//--configured at schema: iceberg.marts_rh
+Table "fct_presences_mensuelles" {
+  "mois" "date"
+  "id_agent" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "statut" "varchar"
+  "nb_jours" "bigint"
+
+  Note: "Jours de pr\u00e9sence / absence / cong\u00e9 par mois et employ\u00e9 (Frappe HR, documents valid\u00e9s)."
+}
+//--configured at schema: iceberg.marts_logistique
+Table "fct_requisitions" {
+  "systeme" "varchar"
+  "id_requisition" "varchar"
+  "programme" "varchar"
+  "statut" "varchar"
+  "est_urgente" "boolean"
+  "debut_periode" "date"
+  "fin_periode" "date"
+  "date_creation" "date"
+  "id_site_systeme" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: "R\u00e9quisitions OpenLMIS et Open mSupply."
+}
+//--configured at schema: iceberg.marts_labo
+Table "fct_resultats" {
+  "systeme" "varchar"
+  "id_resultat" "varchar"
+  "id_echantillon" "varchar"
+  "id_patient" "varchar"
+  "code_analyse" "varchar"
+  "analyse" "varchar"
+  "type_echantillon" "varchar"
+  "valeur_texte" "varchar"
+  "valeur_numerique" "double"
+  "unite" "varchar"
+  "statut" "varchar"
+  "statut_commun" "varchar"
+  "recu_le" "timestamp(6) with time zone"
+  "resultat_le" "timestamp(6) with time zone"
+  "valide_le" "timestamp(6) with time zone"
+  "date_resultat" "date"
+  "delai_rendu_heures" "decimal(26,6)"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: "R\u00e9sultats OpenELIS + SENAITE, partitionn\u00e9s par mois."
+}
+//--configured at schema: iceberg.marts_logistique
+Table "fct_stock" {
+  "systeme" "varchar"
+  "id_site_systeme" "varchar"
+  "uid_dhis2" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+  "id_produit_systeme" "varchar"
+  "code_produit" "varchar"
+  "produit" "varchar"
+  "nb_lots" "bigint"
+  "unites_disponibles" "double"
+  "unites_total" "double"
+  "unites_perimees" "double"
+  "unites_perimant_90j" "double"
+  "prochaine_peremption" "date"
+  "valeur_stock" "double"
+  "photographie_le" "timestamp(6) with time zone"
+
+  Note: "Stock actuel par \u00e9tablissement et produit, avec unit\u00e9s p\u00e9rim\u00e9es et \u00e0 p\u00e9rimer sous 90 jours."
+}
+//--configured at schema: iceberg.marts_commun
+Table "pont_etablissement_systeme" {
+  "systeme" "varchar"
+  "id_systeme" "varchar"
+  "uid_dhis2" "varchar"
+  "methode" "varchar"
+  "etablissement" "varchar"
+  "region" "varchar"
+  "district" "varchar"
+
+  Note: "Correspondance identifiant d'un syst\u00e8me -> \u00e9tablissement DHIS2 (manuelle, par code ou identit\u00e9)."
+}
+//--configured at schema: iceberg.marts_commun
+Table "sites_non_raccordes" {
+  "systeme" "varchar"
+  "id_systeme" "varchar"
+  "code" "varchar"
+  "nom" "varchar"
+
+  Note: "Sites des autres syst\u00e8mes sans correspondance DHIS2, \u00e0 compl\u00e9ter dans le seed."
+}
+//Refs (based on the DBT Relationship Tests)
+Ref: "dim_agent"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_conges"."id_agent" > "dim_agent"."id_agent"
+Ref: "fct_conges"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_consultations"."date_consultation" > "dim_date"."date_jour"
+Ref: "fct_consultations"."id_patient" > "dim_patient"."id_patient"
+Ref: "fct_consultations"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_delais_rendu"."mois" > "dim_date"."date_jour"
+Ref: "fct_delais_rendu"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_diagnostics"."date_diagnostic" > "dim_date"."date_jour"
+Ref: "fct_diagnostics"."id_patient" > "dim_patient"."id_patient"
+Ref: "fct_diagnostics"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_effectifs"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_evenements_quotidiens"."date_evenement" > "dim_date"."date_jour"
+Ref: "fct_evenements_quotidiens"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_indicateurs"."debut_periode" > "dim_date"."date_jour"
+Ref: "fct_indicateurs"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_mouvements"."date_mouvement" > "dim_date"."date_jour"
+Ref: "fct_mouvements"."id_produit_systeme" > "dim_produit"."id_produit_systeme"
+Ref: "fct_mouvements"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_prescriptions"."date_prescription" > "dim_date"."date_jour"
+Ref: "fct_prescriptions"."id_patient" > "dim_patient"."id_patient"
+Ref: "fct_prescriptions"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_presences_mensuelles"."id_agent" > "dim_agent"."id_agent"
+Ref: "fct_presences_mensuelles"."mois" > "dim_date"."date_jour"
+Ref: "fct_presences_mensuelles"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_requisitions"."date_creation" > "dim_date"."date_jour"
+Ref: "fct_requisitions"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_resultats"."date_resultat" > "dim_date"."date_jour"
+Ref: "fct_resultats"."id_patient" > "dim_patient"."id_patient"
+Ref: "fct_resultats"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "fct_stock"."id_produit_systeme" > "dim_produit"."id_produit_systeme"
+Ref: "fct_stock"."uid_dhis2" > "dim_etablissement"."uid_dhis2"
+Ref: "pont_etablissement_systeme"."uid_dhis2" > "dim_etablissement"."uid_dhis2"

@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw_senaite
+    description: >
+      Objets SENAITE (API JSON, complete=yes), extraction incrémentale sur modified.
+      Les noms de champs suivent l'API JSON : métadonnées du catalogue (getClientUID, review_state...)
+      et champs du schéma (Keyword, Result...). Les modèles staging lisent les deux formes.
+    database: iceberg
+    schema: raw_senaite
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: echantillons
+        description: AnalysisRequest
+      - name: analyses
+        description: Analysis
+      - name: clients
+        description: Client
+      - name: types_echantillon
+        description: SampleType
+      - name: services_analyse
+        description: AnalysisService

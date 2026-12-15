@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw_frappe
+    description: >
+      DocTypes Frappe HR (API REST, champs du document principal), extraction incrémentale sur modified.
+      Clé d'un document : « name ». docstatus : 0 brouillon, 1 validé, 2 annulé.
+    database: iceberg
+    schema: raw_frappe
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: employes
+        description: Employee
+      - name: departements
+        description: Department
+      - name: postes
+        description: Designation
+      - name: sites
+        description: Branch
+      - name: presences
+        description: Attendance
+      - name: conges
+        description: Leave Application

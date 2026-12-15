@@ -1,0 +1,47 @@
+# Open mSupply de TEST (image officielle msupplyfoundation/omsupply, base SQLite intégrée).
+#
+# Un Open mSupply vide doit se synchroniser avec un serveur mSupply central avant le premier
+# login. Pour s'en passer, on charge le jeu de données de test « e2e » fourni dans l'image
+# (415 magasins, 266 articles, quelques mouvements et réquisitions, PAS de stock).
+# Le jeu « reference1 » n'est pas utilisable : il ne se charge pas avec la version actuelle.
+#
+#   1. Premier démarrage, avec les données :  OMS_DONNEES_DEMO=e2e docker compose up -d
+#      (prêt en ~3 minutes : docker logs -f open-msupply, attendre « listening on: 0.0.0.0:8000 »)
+#   2. Puis TOUT DE SUITE, sans la variable :  docker compose up -d
+#      Sinon les données seraient rechargées (et les saisies perdues) à chaque redémarrage.
+#
+# Interface et API GraphQL : http://localhost:8086 (API : /graphql)
+# Comptes : Admin / pass (magasins GRY et FEAT), StockViewer / pass, limited / pass...
+services:
+  open-msupply:
+    image: msupplyfoundation/omsupply:latest
+    container_name: open-msupply
+    ports:
+      - "8086:8000"   # 8000 est souvent pris : on expose 8086 sur la machine
+    environment:
+      LOAD_REFERENCE_FILE: ${OMS_DONNEES_DEMO:-}
+      SHOULD_REFRESH_DATES: ${OMS_DONNEES_DEMO:+true}   # dates des données de test ramenées à aujourd'hui
+      APP__SERVER__DISCOVERY: Disabled
+      # Serveur autonome : pas de serveur mSupply central avec lequel se synchroniser
+      APP__SERVER__OVERRIDE_IS_CENTRAL_SERVER: "true"
+    volumes:
+      - oms_database:/database
+      - oms_app_data:/usr/src/omsupply/server/app_data
+      - oms_log:/usr/src/omsupply/server/log
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS -X POST http://localhost:8000/graphql
+          -H 'Content-Type: application/json'
+          -d '{"query":"{ __typename }"}' > /dev/null || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 180s
+    restart: unless-stopped
+
+volumes:
+  oms_database:
+  oms_app_data:
+  oms_log:

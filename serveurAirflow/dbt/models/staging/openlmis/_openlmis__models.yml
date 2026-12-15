@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_openlmis__etablissements
+    description: Établissements OpenLMIS ; raccordés automatiquement à DHIS2 quand le code est identique.
+    columns:
+      - name: id_etablissement
+        data_tests: [unique, not_null]
+
+  - name: stg_openlmis__programmes
+    columns:
+      - name: id_programme
+        data_tests: [unique, not_null]
+
+  - name: stg_openlmis__produits
+    columns:
+      - name: id_produit
+        data_tests: [unique, not_null]
+
+  - name: stg_openlmis__zones_geographiques
+    columns:
+      - name: id_zone
+        data_tests: [unique, not_null]
+
+  - name: stg_openlmis__periodes
+    columns:
+      - name: id_periode
+        data_tests: [unique, not_null]
+
+  - name: stg_openlmis__requisitions
+    columns:
+      - name: id_requisition
+        data_tests: [unique, not_null]
+      - name: statut
+        data_tests:
+          - accepted_values:
+              values: [INITIATED, REJECTED, SUBMITTED, AUTHORIZED, IN_APPROVAL, APPROVED, RELEASED, RELEASED_WITHOUT_ORDER, SKIPPED]
+              config: {severity: warn}

@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: stg_earth_engine__ndvi
+    columns:
+      - name: id_image
+        data_tests: [unique, not_null]
+
+  - name: stg_earth_engine__temperature_surface
+    columns:
+      - name: id_image
+        data_tests: [unique, not_null]

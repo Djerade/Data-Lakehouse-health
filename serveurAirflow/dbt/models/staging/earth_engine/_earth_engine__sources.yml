@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: raw_earth_engine
+    description: >
+      Statistiques Google Earth Engine : moyenne d'une bande MODIS sur la zone, image par image
+      ({date, image, valeur, collection, bande, facteur, zone}). Valeurs BRUTES : multiplier par « facteur ».
+      Relecture d'un mois à chaque run (composites publiés avec retard) : on garde la dernière version de chaque image.
+    database: iceberg
+    schema: raw_earth_engine
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 3, period: day}
+    tables:
+      - name: ndvi
+        description: MODIS MOD13Q1, composite 16 jours, 250 m
+      - name: temperature_surface
+        description: MODIS MOD11A2, température de surface de jour, composite 8 jours, 1 km

@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw_ihris
+    description: >
+      Ressources FHIR R4 d'iHRIS 5 (serveur HAPI FHIR), chargées par data_lake_pipeline.
+      Contient des données personnelles du personnel de santé.
+    database: iceberg
+    schema: raw_ihris
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: personnel
+        description: Practitioner
+      - name: postes
+        description: PractitionerRole (affectations)
+      - name: sites
+        description: Location
+      - name: organisations
+        description: Organization

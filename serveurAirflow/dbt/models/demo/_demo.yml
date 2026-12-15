@@ -1,0 +1,14 @@
+version: 2
+models:
+  - name: demo_valeurs_par_periode
+    description: Démonstration — valeurs agrégées DHIS2 par période.
+    columns:
+      - name: periode
+        description: Période DHIS2 (202503, 2025Q1, 2025...).
+        data_tests: [unique, not_null]
+      - name: nb_valeurs
+        data_tests:
+          - accepted_values:
+              values: [1]
+              quote: false
+              config: {severity: warn}

@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_senaite__echantillons
+    description: Échantillons ; uid_client = client SENAITE, raccordé à DHIS2 dans intermediate.
+    columns:
+      - name: uid_echantillon
+        data_tests: [unique, not_null]
+
+  - name: stg_senaite__analyses
+    columns:
+      - name: uid_analyse
+        data_tests: [unique, not_null]
+      - name: uid_echantillon
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+
+  - name: stg_senaite__clients
+    columns:
+      - name: uid_client
+        data_tests: [unique, not_null]
+
+  - name: stg_senaite__types_echantillon
+    columns:
+      - name: uid_type_echantillon
+        data_tests: [unique, not_null]
+
+  - name: stg_senaite__services_analyse
+    columns:
+      - name: uid_service
+        data_tests: [unique, not_null]

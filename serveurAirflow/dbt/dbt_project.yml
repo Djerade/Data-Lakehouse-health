@@ -1,0 +1,68 @@
+name: analytics
+version: "1.0.0"
+config-version: 2
+
+profile: analytics
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+analysis-paths: ["analyses"]
+
+target-path: target
+clean-targets: ["target", "dbt_packages"]
+
+# Organisation en 4 couches (schémas Iceberg, voir macros/generate_schema_name.sql) :
+#   raw_<source>     : tables brutes chargées par Airflow (jamais modifiées par dbt)
+#   staging          : une vue par table brute : JSON décodé, typé, dédoublonné
+#   intermediate     : rapprochement des sources d'un même domaine, raccordement aux référentiels
+#   marts_<domaine>  : tables finales lues par Superset
+models:
+  analytics:
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: [staging]
+      # Données de patients pseudonymisées : en TABLE et non en vue, pour que le sel de
+      # pseudonymisation n'apparaisse pas dans la définition de la vue (SHOW CREATE VIEW)
+      openmrs:  {+materialized: table, +tags: [nominatif]}
+      openelis: {+materialized: table, +tags: [nominatif]}
+
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+      +tags: [intermediate]
+
+    marts:
+      +materialized: table
+      +tags: [marts]
+      commun:       {+schema: marts_commun,       +tags: [commun]}
+      surveillance: {+schema: marts_surveillance, +tags: [surveillance]}
+      clinique:     {+schema: marts_clinique,     +tags: [clinique, nominatif]}
+      labo:         {+schema: marts_labo,         +tags: [labo]}
+      logistique:   {+schema: marts_logistique,   +tags: [logistique]}
+      rh:           {+schema: marts_rh,           +tags: [rh, nominatif]}
+      climat:       {+schema: marts_climat,       +tags: [climat]}
+      documents:    {+schema: marts_documents,    +tags: [documents]}
+
+vars:
+  # Attributs DHIS2 (trackedEntityAttributes) gardés après pseudonymisation, par rôle : listes d'UID
+  # (plusieurs programmes peuvent utiliser des attributs différents). Liste vide : colonne nulle.
+  # UID disponibles : select * from staging.stg_dhis2__attributs
+  dhis2_attributs_sexe: []
+  dhis2_attributs_date_naissance: []
+
+seeds:
+  analytics:
+    +schema: referentiel
+    correspondances:
+      correspondance_etablissements:
+        +column_types: {uid_dhis2: varchar, systeme: varchar, id_systeme: varchar}
+      correspondance_produits:
+        +column_types: {code_produit: varchar, systeme: varchar, id_systeme: varchar}
+
+snapshots:
+  analytics:
+    +target_schema: snapshots

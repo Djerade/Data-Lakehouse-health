@@ -1,0 +1,30 @@
+version: 2
+
+# Liens vers les dimensions : voir commun/_commun__models.yml.
+
+models:
+  - name: fct_resultats
+    description: Résultats OpenELIS + SENAITE, partitionnés par mois.
+    data_tests:
+      - unique:
+          column_name: "systeme || '-' || id_resultat"
+    columns:
+      - name: id_patient
+        data_tests:
+          - relationships: {to: ref('dim_patient'), field: id_patient, config: {severity: warn}}
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: date_resultat
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}
+
+  - name: fct_delais_rendu
+    description: Délai réception -> résultat (moyenne, médiane, 90e centile, part en 24 h) par mois.
+    columns:
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: mois
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}

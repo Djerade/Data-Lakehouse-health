@@ -1,0 +1,7 @@
+# Copié par installer.sh à côté du docker-compose.yml d'OpenLMIS (dossier distro/).
+# Docker Compose fusionne automatiquement ce fichier avec le principal.
+services:
+  db:
+    # La base reste joignable par les services OpenLMIS, mais n'est plus publiée sur la machine
+    # (le port 5432 y est déjà utilisé)
+    ports: !reset []

@@ -1,0 +1,137 @@
+version: 2
+
+models:
+  - name: stg_dhis2__combinaisons_categories
+    description: Combinaisons d'options de catégories (désagrégations sexe, âge...).
+    columns:
+      - name: uid_combinaison
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__unites_organisation
+    columns:
+      - name: uid_unite
+        data_tests: [unique, not_null]
+      - name: uid_parent
+        data_tests:
+          - relationships:
+              to: ref('stg_dhis2__unites_organisation')
+              field: uid_unite
+
+  - name: stg_dhis2__elements_donnees
+    columns:
+      - name: uid_element
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__options
+    description: Options des listes d'options (optionSets) ; code stocké -> libellé.
+    columns:
+      - name: uid_option
+        data_tests: [unique, not_null]
+      - name: uid_ensemble_options
+        data_tests: [not_null]
+      - name: code
+        data_tests: [not_null]
+
+  - name: stg_dhis2__jeux_donnees
+    description: Jeux de données (formulaires de saisie agrégée).
+    columns:
+      - name: uid_jeu_donnees
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__jeux_donnees_elements
+    description: Éléments de données de chaque jeu de données (dataSetElements) ; un élément peut être dans plusieurs jeux.
+    columns:
+      - name: uid_jeu_donnees
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_dhis2__jeux_donnees'), field: uid_jeu_donnees}
+      - name: uid_element
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_dhis2__elements_donnees'), field: uid_element, config: {severity: warn}}
+
+  - name: stg_dhis2__indicateurs
+    description: Définitions des indicateurs (formules numérateur / dénominateur), sans valeurs.
+    columns:
+      - name: uid_indicateur
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__programmes
+    description: Programmes tracker ; avec_inscription = programme à personnes suivies.
+    columns:
+      - name: uid_programme
+        data_tests: [unique, not_null]
+      - name: type_programme
+        data_tests:
+          - accepted_values:
+              values: ['WITH_REGISTRATION', 'WITHOUT_REGISTRATION']
+              config: {severity: warn}
+
+  - name: stg_dhis2__etapes_programmes
+    description: Étapes des programmes tracker (programStages).
+    columns:
+      - name: uid_etape
+        data_tests: [unique, not_null]
+      - name: uid_programme
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_dhis2__programmes'), field: uid_programme, config: {severity: warn}}
+
+  - name: stg_dhis2__valeurs_agregees
+    description: Dernière version de chaque valeur agrégée (élément, période, unité, combinaisons), suppressions retirées.
+    columns:
+      - name: uid_element
+        data_tests: [not_null]
+      - name: uid_unite
+        data_tests: [not_null]
+
+  - name: stg_dhis2__attributs
+    description: Attributs des personnes suivies (métadonnées, sans valeurs) ; pour choisir les UID des variables dbt.
+    columns:
+      - name: uid_attribut
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__personnes_suivies
+    description: Personnes suivies pseudonymisées (id_personne = SHA-256 salé), avec seulement sexe et année de naissance.
+    columns:
+      - name: id_personne
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__inscriptions
+    description: Inscriptions des personnes suivies dans les programmes (personne pseudonymisée).
+    columns:
+      - name: uid_inscription
+        data_tests: [unique, not_null]
+      - name: id_personne
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_dhis2__personnes_suivies'), field: id_personne, config: {severity: warn}}
+
+  - name: stg_dhis2__evenements
+    description: Événements tracker ; id_personne pseudonymisé (null pour un programme d'événements simples).
+    columns:
+      - name: uid_evenement
+        data_tests: [unique, not_null]
+      - name: uid_programme
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_dhis2__programmes'), field: uid_programme, config: {severity: warn}}
+      - name: statut
+        data_tests:
+          - accepted_values:
+              values: ['ACTIVE', 'COMPLETED', 'VISITED', 'SCHEDULE', 'OVERDUE', 'SKIPPED']
+              config: {severity: warn}
+
+  - name: stg_dhis2__evenements_valeurs
+    description: >
+      Une ligne par (événement, élément de données), avec le libellé de l'option si l'élément
+      a une liste d'options. valeur_texte peut contenir du texte libre saisi par les soignants.
+    columns:
+      - name: uid_evenement
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_dhis2__evenements'), field: uid_evenement}
+      - name: uid_element
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_dhis2__elements_donnees'), field: uid_element, config: {severity: warn}}

@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw_openelis
+    description: >
+      Ressources FHIR R4 d'OpenELIS Global 2 (serveur HAPI « external-fhir-api »), chargées par
+      data_lake_pipeline. Contient des données personnelles de patients.
+    database: iceberg
+    schema: raw_openelis
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: patients
+        description: Patient
+      - name: demandes
+        description: ServiceRequest (demandes d'analyse)
+      - name: echantillons
+        description: Specimen
+      - name: resultats
+        description: Observation (résultats d'analyse)
+      - name: rapports
+        description: DiagnosticReport
+      - name: laboratoires
+        description: Organization

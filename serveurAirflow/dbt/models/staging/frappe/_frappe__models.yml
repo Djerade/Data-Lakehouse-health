@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_frappe__employes
+    columns:
+      - name: id_employe
+        data_tests: [unique, not_null]
+
+  - name: stg_frappe__departements
+    columns:
+      - name: id_departement
+        data_tests: [unique, not_null]
+
+  - name: stg_frappe__postes
+    columns:
+      - name: id_poste
+        data_tests: [unique, not_null]
+
+  - name: stg_frappe__sites
+    description: Branches Frappe ; raccordées à DHIS2 par le seed (systeme = frappe, id_systeme = id_site).
+    columns:
+      - name: id_site
+        data_tests: [unique, not_null]
+
+  - name: stg_frappe__presences
+    columns:
+      - name: id_presence
+        data_tests: [unique, not_null]
+      - name: statut
+        data_tests:
+          - accepted_values:
+              values: [Present, Absent, On Leave, Half Day, Work From Home]
+              config: {severity: warn}
+
+  - name: stg_frappe__conges
+    columns:
+      - name: id_conge
+        data_tests: [unique, not_null]

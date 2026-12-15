@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_openmrs__patients
+    description: Patients pseudonymisés (id_patient = SHA-256 salé), sans nom ni coordonnées.
+    columns:
+      - name: id_patient
+        data_tests: [unique, not_null]
+
+  - name: stg_openmrs__rencontres
+    description: Rencontres (Encounter) ; id_site = Location OpenMRS, raccordée à DHIS2 dans intermediate.
+    columns:
+      - name: id_rencontre
+        data_tests: [unique, not_null]
+
+  - name: stg_openmrs__observations
+    columns:
+      - name: id_observation
+        data_tests: [unique, not_null]
+
+  - name: stg_openmrs__conditions
+    columns:
+      - name: id_condition
+        data_tests: [unique, not_null]
+
+  - name: stg_openmrs__prescriptions
+    columns:
+      - name: id_prescription
+        data_tests: [unique, not_null]
+
+  - name: stg_openmrs__sites
+    columns:
+      - name: id_site
+        data_tests: [unique, not_null]

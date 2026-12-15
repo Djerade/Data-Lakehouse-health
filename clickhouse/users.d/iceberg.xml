@@ -1,0 +1,9 @@
+<!-- Base « lake » (DataLakeCatalog sur le catalogue Iceberg REST Lakekeeper) : fonction encore en bêta,
+     à autoriser explicitement pour tous les utilisateurs du profil par défaut (clients et interfaces web). -->
+<clickhouse>
+    <profiles>
+        <default>
+            <allow_database_iceberg>1</allow_database_iceberg>
+        </default>
+    </profiles>
+</clickhouse>

@@ -1,0 +1,10 @@
+connector.name=opensearch
+opensearch.host=host.docker.internal
+opensearch.port=9200
+opensearch.default-schema-name=default
+opensearch.security=PASSWORD
+opensearch.auth.user=admin
+opensearch.auth.password=MOT_DE_PASSE_OPENSEARCH
+opensearch.tls.enabled=true
+# Certificat auto-signé : à réserver au développement
+opensearch.tls.verify-hostnames=false

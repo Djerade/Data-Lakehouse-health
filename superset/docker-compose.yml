@@ -1,0 +1,37 @@
+services:
+  superset:
+    build:
+      context: .
+      # Build avec le réseau de l'hôte : les conteneurs n'ont pas accès à Internet (NAT Docker cassé)
+      network: host
+    image: superset-clickhouse:4.1.2
+    container_name: superset
+    ports:
+      - "8089:8088"     # 8088 déjà pris sur l'hôte
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-change-moi-cle-secrete-longue-et-aleatoire}
+      SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+    # Initialise la base de métadonnées et l'admin à chaque démarrage (sans effet s'ils existent déjà)
+    command: >
+      bash -c "
+      superset db upgrade &&
+      superset fab create-admin --username $$SUPERSET_ADMIN_USER --password $$SUPERSET_ADMIN_PASSWORD --firstname Admin --lastname Sante --email admin@local.dev ;
+      superset init &&
+      /usr/bin/run-server.sh
+      "
+    volumes:
+      - superset_home:/app/superset_home
+    networks:
+      - default
+      - clickhouse
+    restart: unless-stopped
+
+volumes:
+  superset_home:
+
+networks:
+  # Réseau créé par le docker-compose du dossier clickhouse/ : Superset y joint « clickhouse:8123 »
+  clickhouse:
+    external: true
+    name: clickhouse_default

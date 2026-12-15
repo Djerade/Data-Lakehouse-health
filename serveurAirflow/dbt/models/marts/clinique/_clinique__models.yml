@@ -1,0 +1,51 @@
+version: 2
+
+# Liens vers les dimensions : voir commun/_commun__models.yml.
+# dim_patient a une clé composite (systeme, id_patient) : le test ne vérifie que id_patient.
+
+models:
+  - name: dim_patient
+    description: Patients pseudonymisés (OpenMRS, OpenELIS). Accès à réserver (tag nominatif).
+
+  - name: fct_consultations
+    description: Une ligne par consultation OpenMRS, avec tranche d'âge et établissement DHIS2.
+    columns:
+      - name: id_rencontre
+        data_tests: [unique, not_null]
+      - name: id_patient
+        data_tests:
+          - relationships: {to: ref('dim_patient'), field: id_patient, config: {severity: warn}}
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: date_consultation
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}
+
+  - name: fct_diagnostics
+    columns:
+      - name: id_condition
+        data_tests: [unique, not_null]
+      - name: id_patient
+        data_tests:
+          - relationships: {to: ref('dim_patient'), field: id_patient, config: {severity: warn}}
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: date_diagnostic
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}
+
+  - name: fct_prescriptions
+    columns:
+      - name: id_prescription
+        data_tests: [unique, not_null]
+      - name: id_patient
+        data_tests:
+          - relationships: {to: ref('dim_patient'), field: id_patient, config: {severity: warn}}
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: date_prescription
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}

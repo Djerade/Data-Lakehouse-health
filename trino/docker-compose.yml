@@ -1,0 +1,13 @@
+services:
+  trino:
+    image: trinodb/trino:484
+    container_name: trino
+    ports:
+      - "8084:8080"
+    volumes:
+      - ./catalog:/etc/trino/catalog:ro   # uniquement le dossier des catalogues
+    restart: unless-stopped
+    mem_limit: 3g
+
+
+

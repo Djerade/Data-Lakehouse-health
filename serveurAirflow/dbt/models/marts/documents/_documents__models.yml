@@ -1,0 +1,5 @@
+version: 2
+
+models:
+  - name: fct_documents
+    description: Nombre et taille des documents Alfresco par mois, dossier et format.

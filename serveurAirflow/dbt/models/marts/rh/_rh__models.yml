@@ -1,0 +1,46 @@
+version: 2
+
+# Liens vers les dimensions : voir commun/_commun__models.yml.
+# dim_agent a une clé composite (systeme, id_agent) : le test ne vérifie que id_agent.
+
+models:
+  - name: dim_agent
+    description: Agents iHRIS + Frappe HR (sans nom), établissement d'affectation actuel.
+    data_tests:
+      - unique:
+          column_name: "systeme || '-' || id_agent"
+    columns:
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+
+  - name: fct_effectifs
+    description: Effectifs actifs par établissement, poste et sexe.
+    columns:
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+
+  - name: fct_presences_mensuelles
+    description: Jours de présence / absence / congé par mois et employé (Frappe HR, documents validés).
+    columns:
+      - name: id_agent
+        data_tests:
+          - relationships: {to: ref('dim_agent'), field: id_agent, config: {severity: warn}}
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: mois
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}
+
+  - name: fct_conges
+    columns:
+      - name: id_conge
+        data_tests: [unique, not_null]
+      - name: id_agent
+        data_tests:
+          - relationships: {to: ref('dim_agent'), field: id_agent, config: {severity: warn}}
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}

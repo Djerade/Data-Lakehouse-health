@@ -1,0 +1,46 @@
+version: 2
+
+seeds:
+  - name: correspondance_etablissements
+    description: >
+      Correspondance tenue à la main : identifiant d'un établissement dans un système
+      -> son unité d'organisation DHIS2 (le pivot de tous les domaines).
+      Une ligne par (établissement, système). Pour OpenLMIS et Open mSupply, la correspondance
+      se fait aussi automatiquement quand le code est identique à celui de DHIS2
+      (int_referentiel__correspondances_etablissements) : ce fichier sert alors aux exceptions.
+      Identifiant à saisir selon le système :
+        openlmis = id de facilities ; open_msupply = id du magasin (store) ; openmrs = id de Location ;
+        openelis = id d'Organization ; senaite = uid du client ; ihris = id de Location ;
+        frappe = nom de la Branch.
+    columns:
+      - name: uid_dhis2
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_dhis2__unites_organisation')
+              field: uid_unite
+              config: {severity: warn}
+      - name: systeme
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [openlmis, open_msupply, msupply, openmrs, openelis, senaite, ihris, frappe]
+      - name: id_systeme
+        data_tests: [not_null]
+
+  - name: correspondance_produits
+    description: >
+      Correspondance tenue à la main : identifiant d'un produit dans un système -> code produit commun
+      (par défaut le code universel mSupply). Les articles Open mSupply sont raccordés automatiquement
+      par leur msupplyUniversalCode ; ce fichier sert aux produits OpenLMIS et aux exceptions.
+      Identifiant : openlmis = id de l'orderable ; open_msupply = id de l'article.
+    columns:
+      - name: code_produit
+        data_tests: [not_null]
+      - name: systeme
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [openlmis, open_msupply, msupply]
+      - name: id_systeme
+        data_tests: [not_null]

@@ -1,0 +1,12 @@
+services:
+  senaite:
+    image: senaite/senaite:2.x
+    container_name: senaite
+    ports:
+      - "8085:8080"        # 8080 est souvent pris : on expose 8085 sur la machine
+    volumes:
+      - senaite_data:/data # garde les données entre deux redémarrages
+    restart: unless-stopped
+
+volumes:
+  senaite_data:

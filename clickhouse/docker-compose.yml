@@ -1,0 +1,71 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    container_name: clickhouse
+    restart: unless-stopped
+    ports:
+      - "8124:8123"
+    networks:
+      - default
+      - datalake    # réseau du data lake : seaweedfs:8333 (S3), iceberg-rest:8181
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - clickhouse_logs:/var/log/clickhouse-server
+      - ./users.d/iceberg.xml:/etc/clickhouse-server/users.d/iceberg.xml:ro   # autorise la base « lake » (Iceberg REST)
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+  chouse-ui:
+    image: ghcr.io/daun-gatal/chouse-ui:latest
+    container_name: chouse-ui
+    ports:
+      - "5521:5521"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-me-min-32-characters-long}
+      RBAC_ENCRYPTION_KEY: ${RBAC_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      RBAC_ENCRYPTION_SALT: ${RBAC_ENCRYPTION_SALT:-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210}
+    volumes:
+      - chouse_ui_data:/app/data
+    depends_on:
+      - clickhouse
+    restart: unless-stopped
+
+  ch-ui:
+    image: ghcr.io/caioricciuti/ch-ui:latest
+    container_name: ch-ui
+    ports:
+      - "3488:3488"
+    environment:
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-}
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CONNECTION_NAME: Local ClickHouse
+    volumes:
+      - ch_ui_data:/app/data
+    depends_on:
+      - clickhouse
+    restart: unless-stopped
+
+
+volumes:
+  clickhouse_data:
+  clickhouse_logs:
+  chouse_ui_data:
+  ch_ui_data:
+
+networks:
+  datalake:
+    external: true
+    name: datalake_default           
+
+
+
+    
+

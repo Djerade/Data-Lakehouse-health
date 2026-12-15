@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw_openlmis
+    description: >
+      Données OpenLMIS v3 chargées par data_lake_pipeline. Référentiels extraits en entier à chaque run ;
+      réquisitions en incrémental (modifiedDateFrom).
+    database: iceberg
+    schema: raw_openlmis
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: etablissements
+        description: facilities
+      - name: programmes
+        description: programs
+      - name: produits
+        description: orderables
+      - name: zones_geographiques
+        description: geographicZones
+      - name: periodes
+        description: processingPeriods
+      - name: requisitions
+        description: requisitions/search (en-têtes, sans les lignes)

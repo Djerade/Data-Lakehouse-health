@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: stg_alfresco__documents
+    columns:
+      - name: id_document
+        data_tests: [unique, not_null]

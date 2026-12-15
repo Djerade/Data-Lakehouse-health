@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: fct_climat_mensuel
+    description: >
+      NDVI et température de surface moyens par mois (Earth Engine). Précipitations CHIRPS,
+      ERA5-Land et population WorldPop à ajouter une fois leurs rasters convertis en statistiques par zone.

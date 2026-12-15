@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw_open_msupply
+    description: >
+      Données Open mSupply (GraphQL) chargées par data_lake_pipeline. Sauf « magasins », chaque famille
+      est extraite magasin par magasin : _sous_type = id du magasin (store).
+      Stock, articles et magasins : extraction complète ; mouvements et réquisitions : incrémentale
+      sur la date de création, avec 30 jours de recouvrement (les statuts changent encore).
+    database: iceberg
+    schema: raw_open_msupply
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: magasins
+        description: stores
+      - name: articles
+        description: items (une copie par magasin)
+      - name: stock
+        description: stockLines (lots en stock)
+      - name: mouvements
+        description: invoices (réceptions, expéditions, prescriptions, inventaires...) avec leurs lignes
+      - name: requisitions
+        description: requisitions avec leurs lignes

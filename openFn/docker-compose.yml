@@ -1,0 +1,62 @@
+name: openfn
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: openfn-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-openfn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openfn}
+      POSTGRES_DB: ${POSTGRES_DB:-lightning}
+    volumes:
+      - openfn_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-openfn} -d ${POSTGRES_DB:-lightning}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Port pas exposé exprès, pour ne pas entrer en conflit avec le Postgres d'Airflow.
+    # Décommente si tu veux y accéder depuis l'hôte :
+    # ports:
+    #   - "5433:5432"
+
+  web:
+    image: openfn/lightning:${LIGHTNING_TAG:-latest}
+    container_name: openfn-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-openfn}:${POSTGRES_PASSWORD:-openfn}@postgres:5432/${POSTGRES_DB:-lightning}
+      DISABLE_DB_SSL: "true"
+      LISTEN_ADDRESS: 0.0.0.0
+      PORT: ${URL_PORT:-4000}
+      URL_HOST: ${URL_HOST:-localhost}
+      URL_PORT: ${URL_PORT:-4000}
+      URL_SCHEME: ${URL_SCHEME:-http}
+      # Origines autorisées pour les websockets LiveView (sinon check_origin = nil → crash)
+      ORIGINS: "//localhost:${URL_PORT:-4000},//127.0.0.1:${URL_PORT:-4000}"
+      ALLOW_SIGNUP: "true"
+    # Applique les migrations puis démarre Lightning
+    command: >-
+      sh -c "/app/bin/lightning eval 'Lightning.Release.migrate()' &&
+             /app/bin/lightning start"
+    ports:
+      - "${URL_PORT:-4000}:${URL_PORT:-4000}"
+
+  worker:
+    image: openfn/ws-worker:${WORKER_TAG:-latest}
+    container_name: openfn-worker
+    restart: unless-stopped
+    depends_on:
+      - web
+    env_file: .env
+    environment:
+      NODE_ENV: production
+    command: ["pnpm", "start:prod", "-l", "ws://web:${URL_PORT:-4000}/worker"]
+
+volumes:
+  openfn_pgdata:

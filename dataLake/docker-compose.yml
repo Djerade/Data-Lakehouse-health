@@ -1,0 +1,168 @@
+services:
+  # Stockage objet S3 du data lake : SeaweedFS (remplace MinIO)
+  # Un seul conteneur fait tout : master, volumes, filer et passerelle S3.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.52
+    container_name: seaweedfs
+    command: >-
+      server -dir=/data
+      -s3 -s3.config=/etc/seaweedfs/s3.json
+      -volume.max=100 -master.volumeSizeLimitMB=1024
+    # -volume.max          : nombre de volumes de stockage disponibles (0 = aucun : écritures impossibles)
+    # -master.volumeSizeLimitMB : volumes de 1 Go (30 Go par défaut, trop gros pour un poste de travail)
+    ports:
+      - "9010:8333"   # API S3 : même port que l'ancien MinIO (adresse inchangée pour Trino et Airflow)
+      # Navigateur de fichiers (filer) : http://localhost:9011/buckets/
+      # SANS authentification (lecture ET suppression possibles) : réservé à cette machine
+      - "127.0.0.1:9011:8888"
+      # Master (topologie du cluster, volumes, espace libre) : http://localhost:9333
+      # API JSON : /cluster/status et /dir/status. SANS authentification : réservé à cette machine
+      - "127.0.0.1:9333:9333"
+      # Volume server (stockage réel des données) : http://localhost:9080/ui/index.html
+      # Port hôte 9080 et non 8080 (souvent pris par l'UI d'Airflow). SANS authentification
+      - "127.0.0.1:9080:8080"
+    volumes:
+      - seaweedfs-data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro   # identifiants S3 (clé d'accès / secret)
+    restart: unless-stopped
+
+  # Interface d'administration web de SeaweedFS : http://localhost:12535
+  # (topologie, volumes, navigateur de fichiers, buckets, maintenance)
+  seaweedfs-admin:
+    image: chrislusf/seaweedfs:4.52
+    container_name: seaweedfs-admin
+    depends_on:
+      - seaweedfs
+    command: >-
+      admin -master=seaweedfs:9333
+      -port=12535 -port.legacy=0
+      -dataDir=/data
+      -adminUser=admin -adminPassword=admin-secret
+    # Avec un mot de passe, l'admin écoute sur 0.0.0.0 dans le conteneur (nécessaire pour Docker).
+    # Sans mot de passe, il n'écouterait que sur 127.0.0.1 du conteneur : inaccessible depuis l'hôte.
+    # -port.legacy=0 : désactive l'ancien port 23646, inutile ici
+    ports:
+      - "127.0.0.1:12535:12535"   # réservé à cette machine
+    volumes:
+      - seaweedfs-admin-data:/data   # configuration et état de maintenance conservés
+    restart: unless-stopped
+
+  # Buckets du data lake : warehouse (tables Iceberg) et raw (fichiers bruts déposés par Airflow)
+  create-buckets:
+    image: chrislusf/seaweedfs:4.52
+    depends_on:
+      - seaweedfs
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for bucket in warehouse raw; do
+          until echo "s3.bucket.create -name $$bucket" | weed shell -master=seaweedfs:9333 2>&1 \
+                | grep -E -q "created bucket|already exists"; do
+            echo "SeaweedFS pas encore prêt, nouvel essai..."; sleep 3
+          done
+          echo "Bucket $$bucket prêt"
+        done
+
+  # Base du catalogue Iceberg (remplace le fichier SQLite de iceberg-rest-fixture)
+  lakekeeper-db:
+    image: postgres:17
+    container_name: lakekeeper-db
+    environment:
+      POSTGRES_USER: lakekeeper
+      POSTGRES_PASSWORD: ${LAKEKEEPER_PG_PASSWORD:?à définir dans dataLake/.env}
+      POSTGRES_DB: lakekeeper
+    volumes:
+      - lakekeeper-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakekeeper -d lakekeeper"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    # Pas de port publié : seul Lakekeeper parle à la base
+
+  # Crée ou met à jour le schéma de la base, puis s'arrête
+  lakekeeper-migrate:
+    image: quay.io/lakekeeper/catalog:v0.15.1
+    command: ["migrate"]
+    restart: "no"
+    environment: &lakekeeper-env
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://lakekeeper:${LAKEKEEPER_PG_PASSWORD}@lakekeeper-db:5432/lakekeeper
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://lakekeeper:${LAKEKEEPER_PG_PASSWORD}@lakekeeper-db:5432/lakekeeper
+      # Chiffre les identifiants S3 stockés en base : à sauvegarder hors de la machine
+      LAKEKEEPER__PG_ENCRYPTION_KEY: ${LAKEKEEPER_ENCRYPTION_KEY:?à définir dans dataLake/.env}
+    depends_on:
+      lakekeeper-db:
+        condition: service_healthy
+
+  # Catalogue Iceberg REST : http://localhost:8181/catalog (warehouse « warehouse »)
+  # Interface web : http://localhost:8181/ui
+  lakekeeper:
+    image: quay.io/lakekeeper/catalog:v0.15.1
+    container_name: lakekeeper
+    command: ["serve"]
+    environment: *lakekeeper-env
+    ports:
+      - "8181:8181"   # même port que l'ancien iceberg-rest
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      lakekeeper-migrate:
+        condition: service_completed_successfully
+      create-buckets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Initialisation unique (rejouable sans risque) : bootstrap + warehouse « warehouse » sur SeaweedFS
+  # sts-enabled / remote-signing-enabled à false : SeaweedFS n'a pas de STS, chaque client
+  # (Trino, PyIceberg, ClickHouse) utilise ses propres identifiants S3.
+  # Pas de key-prefix : le warehouse couvre s3://warehouse/, où se trouvent les tables existantes.
+  lakekeeper-init:
+    image: curlimages/curl:8.11.1
+    restart: "no"
+    depends_on:
+      lakekeeper:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        api=http://lakekeeper:8181/management/v1
+        code=$$(curl -s -o /dev/null -w '%{http_code}' -X POST $$api/bootstrap \
+          -H 'Content-Type: application/json' -d '{"accept-terms-of-use": true}')
+        echo "bootstrap : HTTP $$code (204 la 1re fois, 400 si déjà fait)"
+        code=$$(curl -s -o /tmp/r -w '%{http_code}' -X POST $$api/warehouse \
+          -H 'Content-Type: application/json' -d '{
+            "warehouse-name": "warehouse",
+            "project-id": "00000000-0000-0000-0000-000000000000",
+            "storage-profile": {
+              "type": "s3",
+              "bucket": "warehouse",
+              "endpoint": "http://seaweedfs:8333",
+              "region": "us-east-1",
+              "path-style-access": true,
+              "flavor": "s3-compat",
+              "sts-enabled": false,
+              "remote-signing-enabled": false
+            },
+            "storage-credential": {
+              "type": "s3",
+              "credential-type": "access-key",
+              "access-key-id": "lakeadmin",
+              "secret-access-key": "lakeadmin-secret"
+            }
+          }')
+        cat /tmp/r; echo
+        case $$code in 2*|409) echo "warehouse prêt (HTTP $$code)";; *) echo "ÉCHEC HTTP $$code"; exit 1;; esac
+
+volumes:
+  seaweedfs-data:
+  seaweedfs-admin-data:
+  lakekeeper-pg:
+  # Ancien catalogue SQLite de iceberg-rest-fixture : plus utilisé, conservé en sauvegarde
+  iceberg-data:
+  # L'ancien volume MinIO (datalake_minio-data) n'est plus utilisé mais n'est PAS supprimé :
+  # il sert à la migration (migrer_minio_vers_seaweedfs.sh) et de sauvegarde en attendant.

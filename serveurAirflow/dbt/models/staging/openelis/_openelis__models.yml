@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_openelis__patients
+    description: Patients pseudonymisés (même sel que OpenMRS, mais identifiants propres à OpenELIS).
+    columns:
+      - name: id_patient
+        data_tests: [unique, not_null]
+
+  - name: stg_openelis__demandes
+    columns:
+      - name: id_demande
+        data_tests: [unique, not_null]
+
+  - name: stg_openelis__echantillons
+    columns:
+      - name: id_echantillon
+        data_tests: [unique, not_null]
+
+  - name: stg_openelis__resultats
+    description: Résultats d'analyse (Observation) ; id_laboratoire = Organization OpenELIS.
+    columns:
+      - name: id_resultat
+        data_tests: [unique, not_null]
+
+  - name: stg_openelis__rapports
+    columns:
+      - name: id_rapport
+        data_tests: [unique, not_null]
+
+  - name: stg_openelis__laboratoires
+    columns:
+      - name: id_laboratoire
+        data_tests: [unique, not_null]

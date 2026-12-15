@@ -1,0 +1,118 @@
+x-airflow-common:
+  environment: &airflow-environment
+    # Airflow 3 : SequentialExecutor supprimé, LocalExecutor fonctionne avec SQLite
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    # --- Parallélisme réduit : machine à mémoire limitée (8 Go pour Docker) et base SQLite ---
+    # Au plus 4 tâches à la fois, un seul run du DAG à la fois
+    AIRFLOW__CORE__PARALLELISM: "4"
+    AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "4"
+    AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+    # Lecture du DAG (Cosmos + 200 tâches dbt) : plus de temps quand la machine est chargée
+    AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: "120"
+    AIRFLOW__DAG_PROCESSOR__DAG_FILE_PROCESSOR_TIMEOUT: "180"
+    # Les tâches parlent à l'api-server via l'Execution API
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    # Secret partagé pour les JWT entre scheduler et api-server
+    AIRFLOW__API_AUTH__JWT_SECRET: change-this-jwt-secret
+    AIRFLOW__API__SECRET_KEY: change-this-secret-key
+    # Authentification : SimpleAuthManager, utilisateur admin / mot de passe admin
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+    AIRFLOW__CORE__TEST_CONNECTION: Enabled
+    AIRFLOW__CORE__FERNET_KEY: J1hOlIh4IRFrkhlHDCYI5PnF7aT33F7AoF9z5dBsDEA=
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/config/simple_auth_manager_passwords.json
+    # --- dbt (lu par profiles.yml du projet dbt) ---
+    DBT_TRINO_HOST: host.docker.internal    # IP du serveur Trino
+    DBT_TRINO_PORT: "8084"
+    DBT_TRINO_USER: dbt
+    DBT_DBNAME: iceberg
+    DBT_SCHEMA: analytics
+    # Sel de pseudonymisation des patients (macro pseudonymiser) : à définir dans .env, ne jamais le changer
+    # ensuite (sinon tous les identifiants pseudonymisés changent)
+    DBT_SEL_PSEUDO: ${DBT_SEL_PSEUDO:-}
+    # --- Code du pipeline : permet « from sources.dhis2 import ... », « from commun.http ... » dans les DAG ---
+    PYTHONPATH: /opt/airflow
+    # --- Documentation dbt : générée à chaque run (tâche documentation_dbt du DAG) dans le volume dbt_docs,
+    # affichée par le plugin Cosmos dans l'interface Airflow (menu Browse > Documentation dbt) ---
+    AIRFLOW__COSMOS__DBT_DOCS_PROJECTS: '{"analytics": {"dir": "/opt/airflow/dbt_docs", "name": "Documentation dbt"}}'
+  volumes: &airflow-volumes
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./plugins:/opt/airflow/plugins
+    - ./config:/opt/airflow/config
+    - airflow_db:/opt/airflow/db
+    - dbt_docs:/opt/airflow/dbt_docs   # documentation dbt générée (écrite par le scheduler, lue par l'api-server)
+    - ./diagrammes:/opt/airflow/diagrammes   # diagramme du modèle en étoile (dbterd), lisible depuis l'hôte
+    - ./dbt:/opt/airflow/dbt:ro   # projet dbt
+    - ./sources:/opt/airflow/sources:ro                # clients des sources (dhis2.py, senaite.py...)
+    - ./commun:/opt/airflow/commun:ro                  # outils partagés par les sources (http.py)
+    - ./chargement:/opt/airflow/chargement:ro          # chargement dans le data lake (iceberg.py)
+    - ./outils_airflow:/opt/airflow/outils_airflow:ro  # connexions Airflow et dépôt dans le data lake
+
+services:
+  airflow-init:
+    build: .
+    image: airflow-dbt:3.1.3
+    user: "0:0"
+    environment: *airflow-environment
+    volumes: *airflow-volumes
+    command: >-
+      bash -c "mkdir -p /opt/airflow/db /opt/airflow/dbt_docs /opt/airflow/diagrammes &&
+      airflow db migrate &&
+      chown -R 50000:0 /opt/airflow/db /opt/airflow/dbt_docs /opt/airflow/diagrammes"
+    restart: "no"
+
+  airflow-api-server:
+    image: airflow-dbt:3.1.3
+    pull_policy: never   # image construite par airflow-init
+    container_name: serveurAirflow
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    environment: *airflow-environment
+    volumes: *airflow-volumes
+    networks: [default, datalake]
+    ports:
+      - "8082:8080"
+    command: api-server
+    restart: unless-stopped
+
+  airflow-scheduler:
+    image: airflow-dbt:3.1.3
+    pull_policy: never   # image construite par airflow-init
+    container_name: airflow-scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    environment: *airflow-environment
+    volumes: *airflow-volumes
+    networks: [default, datalake]
+    command: scheduler
+    restart: unless-stopped
+
+  airflow-dag-processor:
+    image: airflow-dbt:3.1.3
+    pull_policy: never   # image construite par airflow-init
+    container_name: airflow-dag-processor
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    environment: *airflow-environment
+    volumes: *airflow-volumes
+    networks: [default, datalake]
+    command: dag-processor
+    restart: unless-stopped
+
+
+networks:
+  default:
+  # Réseau du data lake (dataLake/docker-compose.yml) : Lakekeeper renvoie l'endpoint S3
+  # http://seaweedfs:8333, qui n'est résolu que sur ce réseau. Démarrer le data lake avant Airflow.
+  datalake:
+    external: true
+    name: datalake_default
+
+volumes:
+  airflow_db:
+  dbt_docs:

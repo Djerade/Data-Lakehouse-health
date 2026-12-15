@@ -1,0 +1,13 @@
+CREATE SCHEMA IF NOT EXISTS iceberg.raw;
+CREATE SCHEMA IF NOT EXISTS iceberg.raw_alfresco;
+CREATE SCHEMA IF NOT EXISTS iceberg.raw_dhis2;
+CREATE SCHEMA IF NOT EXISTS iceberg.sante;
+CREATE SCHEMA IF NOT EXISTS iceberg.staging;
+CREATE SCHEMA IF NOT EXISTS iceberg.test;
+CALL iceberg.system.register_table(schema_name => 'test', table_name => 'clients', table_location => 's3://warehouse/test/clients-7d9e825ee311453aa8fddf41964b4a21', metadata_file_name => '00001-34a46b86-50d9-4992-933c-ed9e2cdab43d.metadata.json');
+CALL iceberg.system.register_table(schema_name => 'raw', table_name => 'raw_orders', table_location => 's3://warehouse/raw/raw_orders-00ddb3717ca64d58aeeb7f7492a11aba', metadata_file_name => '00001-09d980d8-fd46-41d8-9fdc-343ece5bf556.metadata.json');
+CALL iceberg.system.register_table(schema_name => 'sante', table_name => 'vaccinations', table_location => 's3://warehouse/sante/vaccinations-6061746192f440c496744549d9d7650a', metadata_file_name => '00003-650795d3-cbb9-48e6-ac7d-e18f977baab1.metadata.json');
+CALL iceberg.system.register_table(schema_name => 'sante', table_name => 'analyses_labo', table_location => 's3://warehouse/sante/analyses_labo-978cfb2193d24d7386bbddd4965a59d3', metadata_file_name => '00000-e0e01527-d06f-4fb3-8391-5474e509cf34.metadata.json');
+CALL iceberg.system.register_table(schema_name => 'sante', table_name => 'stocks_medicaments', table_location => 's3://warehouse/sante/stocks_medicaments-b3a7608bbd2c49198fe02bacdc76a63f', metadata_file_name => '00000-8f1ba12f-9fe9-4c7b-abf8-393fab98a271.metadata.json');
+CALL iceberg.system.register_table(schema_name => 'raw_dhis2', table_name => 'metadonnees', table_location => 's3://warehouse/raw_dhis2/metadonnees', metadata_file_name => '00003-2f1fe853-9555-4d1c-aeb3-6bc28b2ebf70.metadata.json');
+CALL iceberg.system.register_table(schema_name => 'raw_alfresco', table_name => 'documents', table_location => 's3://warehouse/raw_alfresco/documents', metadata_file_name => '00002-5b096d6b-f739-468d-b0c5-443febf68ad9.metadata.json');

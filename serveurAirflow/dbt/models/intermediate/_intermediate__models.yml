@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: int_surveillance__indicateurs
+    description: Valeurs agrégées DHIS2 (dataValueSets) avec libellés de l'élément et de la désagrégation, période décodée.
+
+  - name: int_clinique__consultations
+    description: Rencontres OpenMRS avec profil patient pseudonymisé et établissement DHIS2.
+    columns:
+      - name: id_rencontre
+        data_tests: [unique, not_null]
+
+  - name: int_labo__resultats
+    description: Résultats OpenELIS + SENAITE dans un schéma commun, avec délai de rendu.
+    columns:
+      - name: statut_commun
+        data_tests:
+          - accepted_values:
+              values: [valide, en_cours, annule, autre]
+
+  - name: int_stock__niveaux
+    description: Stock par lot (dernier run), raccordé à l'établissement et au produit commun.
+
+  - name: int_stock__mouvements
+    description: Lignes de mouvements de stock avec sens (+1 entrée, -1 sortie) et quantité signée.
+
+  - name: int_stock__requisitions
+    description: Réquisitions OpenLMIS + Open mSupply (en-têtes).
+
+  - name: int_rh__personnel
+    description: Personnel iHRIS + Frappe HR, avec établissement DHIS2 de l'affectation actuelle.
+
+  - name: int_climat__indicateurs
+    description: Indicateurs environnementaux au format long (date, indicateur, valeur).

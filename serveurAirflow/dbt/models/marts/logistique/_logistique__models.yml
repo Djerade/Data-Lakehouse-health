@@ -1,0 +1,43 @@
+version: 2
+
+# Liens vers les dimensions : voir commun/_commun__models.yml.
+# dim_produit a une clé composite (systeme, id_produit_systeme) : le test ne vérifie que id_produit_systeme.
+
+models:
+  - name: fct_stock
+    description: Stock actuel par établissement et produit, avec unités périmées et à périmer sous 90 jours.
+    columns:
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: id_produit_systeme
+        data_tests:
+          - relationships: {to: ref('dim_produit'), field: id_produit_systeme, config: {severity: warn}}
+
+  - name: fct_mouvements
+    description: Lignes de mouvements de stock (hors annulés), quantité signée (+ entrée, - sortie).
+    columns:
+      - name: id_ligne
+        data_tests: [unique, not_null]
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: id_produit_systeme
+        data_tests:
+          - relationships: {to: ref('dim_produit'), field: id_produit_systeme, config: {severity: warn}}
+      - name: date_mouvement
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}
+
+  - name: fct_requisitions
+    description: Réquisitions OpenLMIS et Open mSupply.
+    data_tests:
+      - unique:
+          column_name: "systeme || '-' || id_requisition"
+    columns:
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+      - name: date_creation
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_jour, config: {severity: warn}}

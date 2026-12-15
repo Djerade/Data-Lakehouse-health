@@ -1,0 +1,115 @@
+# Frappe / ERPNext v15 de TEST, image officielle déjà construite (pas d'installation au démarrage).
+# Démarrage : docker compose up -d   (site créé en ~3 min : docker logs -f frappe-create-site)
+# Interface : http://localhost:8087   Compte : Administrator / admin
+x-frappe: &frappe
+  image: frappe/erpnext:v15.124.5
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+  restart: unless-stopped
+
+services:
+  db:
+    image: mariadb:10.6
+    container_name: frappe-mariadb
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --skip-character-set-client-handshake]
+    environment:
+      MYSQL_ROOT_PASSWORD: admin          # base locale de test uniquement
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine                 # cache et files d'attente
+    container_name: frappe-redis
+    restart: unless-stopped
+
+  configurator:
+    <<: *frappe
+    container_name: frappe-configurator
+    restart: "no"
+    entrypoint: [bash, -c]
+    command:
+      - >
+        ls -1 apps > sites/apps.txt;
+        bench set-config -g db_host db;
+        bench set-config -gp db_port 3306;
+        bench set-config -g redis_cache redis://redis:6379;
+        bench set-config -g redis_queue redis://redis:6379;
+        bench set-config -g redis_socketio redis://redis:6379;
+        bench set-config -gp socketio_port 9000;
+
+  create-site:
+    <<: *frappe
+    container_name: frappe-create-site
+    restart: "no"
+    entrypoint: [bash, -c]
+    command:
+      - >
+        wait-for-it -t 120 db:3306;
+        wait-for-it -t 120 redis:6379;
+        if [ -d sites/frontend ]; then echo "Site déjà créé"; else
+        bench new-site --mariadb-user-host-login-scope='%' --admin-password=admin
+        --db-root-username=root --db-root-password=admin --install-app erpnext --set-default frontend; fi
+    depends_on:
+      db:
+        condition: service_healthy
+      configurator:
+        condition: service_completed_successfully
+
+  backend:
+    <<: *frappe
+    container_name: frappe-backend
+    depends_on:
+      configurator:
+        condition: service_completed_successfully
+
+  frontend:
+    <<: *frappe
+    container_name: frappe-frontend
+    command: [nginx-entrypoint.sh]
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: frontend   # répond quel que soit le nom d'hôte (localhost, host.docker.internal)
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+      PROXY_READ_TIMEOUT: 120
+      CLIENT_MAX_BODY_SIZE: 50m
+    ports:
+      - "8087:8080"
+    depends_on: [backend, websocket]
+
+  websocket:
+    <<: *frappe
+    container_name: frappe-websocket
+    command: [node, /home/frappe/frappe-bench/apps/frappe/socketio.js]
+    depends_on:
+      configurator:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *frappe
+    container_name: frappe-worker
+    command: [bench, worker, --queue, "long,default,short"]
+    depends_on:
+      configurator:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *frappe
+    container_name: frappe-scheduler
+    command: [bench, schedule]
+    depends_on:
+      configurator:
+        condition: service_completed_successfully
+
+volumes:
+  db_data:
+  sites:
+  logs:

@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw_dhis2
+    description: Données brutes DHIS2 chargées par le DAG data_lake_pipeline (un JSON par ligne).
+    database: iceberg
+    schema: raw_dhis2
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 4, period: day}
+    tables:
+      - name: metadonnees
+        description: Une ligne par objet ; _sous_type = organisationUnits, dataElements...
+      - name: valeurs_agregees
+        description: dataValueSets des jeux de données configurés, en incrémental (lastUpdated, suppressions comprises)
+      - name: evenements
+        description: Événements tracker (avec leurs dataValues), en incrémental (updatedAfter, suppressions comprises)
+      - name: entites_suivies
+        description: >
+          Personnes suivies avec attributs et inscriptions, en incrémental (updatedAfter).
+          DONNÉES PERSONNELLES (nom, téléphone...) : ne lire que via les modèles staging pseudonymisés.

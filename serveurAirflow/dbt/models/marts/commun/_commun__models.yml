@@ -1,0 +1,30 @@
+version: 2
+
+# Liens du modèle en étoile : les tests « relationships » des marts vérifient qu'un fait ne pointe pas vers
+# une dimension absente, et servent à dbterd pour dessiner le diagramme (outils_airflow/diagramme_dbt.py).
+# En severity warn : tant que les seeds de correspondance sont incomplets, des écarts sont attendus.
+
+models:
+  - name: dim_etablissement
+    description: Référentiel des établissements (unités d'organisation DHIS2), pivot de tous les domaines.
+    columns:
+      - name: uid_dhis2
+        data_tests: [unique, not_null]
+
+  - name: pont_etablissement_systeme
+    description: Correspondance identifiant d'un système -> établissement DHIS2 (manuelle, par code ou identité).
+    columns:
+      - name: uid_dhis2
+        data_tests:
+          - relationships: {to: ref('dim_etablissement'), field: uid_dhis2, config: {severity: warn}}
+
+  - name: sites_non_raccordes
+    description: "Sites des autres systèmes sans correspondance DHIS2, à compléter dans le seed."
+
+  - name: dim_date
+    columns:
+      - name: date_jour
+        data_tests: [unique, not_null]
+
+  - name: dim_produit
+    description: Produits de tous les systèmes de stock, avec leur code produit commun.

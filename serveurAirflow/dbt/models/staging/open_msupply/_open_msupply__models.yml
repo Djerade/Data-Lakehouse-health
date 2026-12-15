@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: stg_open_msupply__magasins
+    description: Magasins ; raccordés automatiquement à DHIS2 quand le code est identique.
+    columns:
+      - name: id_magasin
+        data_tests: [unique, not_null]
+
+  - name: stg_open_msupply__articles
+    columns:
+      - name: id_article
+        data_tests: [unique, not_null]
+
+  - name: stg_open_msupply__stock
+    description: Photographie du stock par lot au dernier run.
+    columns:
+      - name: id_ligne_stock
+        data_tests: [unique, not_null]
+
+  - name: stg_open_msupply__mouvements
+    columns:
+      - name: id_mouvement
+        data_tests: [unique, not_null]
+      - name: type_mouvement
+        data_tests:
+          - accepted_values:
+              values: [OUTBOUND_SHIPMENT, INBOUND_SHIPMENT, PRESCRIPTION, INVENTORY_ADDITION, INVENTORY_REDUCTION, CUSTOMER_RETURN, SUPPLIER_RETURN, REPACK]
+              config: {severity: warn}
+
+  - name: stg_open_msupply__mouvements_lignes
+    columns:
+      - name: id_ligne
+        data_tests: [unique, not_null]
+
+  - name: stg_open_msupply__requisitions
+    columns:
+      - name: id_requisition
+        data_tests: [unique, not_null]
+
+  - name: stg_open_msupply__requisitions_lignes
+    columns:
+      - name: id_ligne
+        data_tests: [unique, not_null]

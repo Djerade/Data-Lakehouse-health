@@ -1,0 +1,13 @@
+analytics:
+  target: dev
+  outputs:
+    dev:
+      type: trino
+      method: none
+      host: "{{ env_var('DBT_TRINO_HOST', 'host.docker.internal') }}"
+      port: "{{ env_var('DBT_TRINO_PORT', '8084') | int }}"
+      user: "{{ env_var('DBT_TRINO_USER', 'dbt') }}"
+      http_scheme: http
+      database: "{{ env_var('DBT_DBNAME', 'iceberg') }}"
+      schema: "{{ env_var('DBT_SCHEMA', 'analytics') }}"
+      threads: 4

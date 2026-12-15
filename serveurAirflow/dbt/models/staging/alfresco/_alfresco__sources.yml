@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: raw_alfresco
+    description: Métadonnées des documents Alfresco (nœuds isFile), extraction incrémentale sur modifiedAt.
+    database: iceberg
+    schema: raw_alfresco
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: documents

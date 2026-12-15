@@ -1,0 +1,23 @@
+# iHRIS de TEST : le serveur HAPI FHIR R4 seul.
+#
+# iHRIS 5 enregistre toutes ses données (personnel, postes, établissements) dans un serveur HAPI FHIR,
+# et le pipeline lit directement ce serveur. L'application iHRIS complète (ElasticSearch, Redis, Kibana...)
+# n'est pas nécessaire pour tester l'extraction et serait trop lourde à côté des autres sources.
+#
+# Démarrage : docker compose up -d   (prêt en ~1 min : docker logs -f ihris-fhir, « Started Application »)
+# Données   : python3 ../fhir_test/injecter_fhir.py --profil ihris --url http://localhost:8094/fhir
+# API FHIR  : http://localhost:8094/fhir/Practitioner   (sans authentification)
+#
+# Connexion Airflow « ihris » : Host http://host.docker.internal:8094 (ni Login ni Password)
+services:
+  hapi:
+    image: hapiproject/hapi:v8.12.0-1
+    container_name: ihris-fhir
+    ports:
+      - "8094:8080"
+    # Base H2 interne au conteneur : gardée par un simple redémarrage, perdue si le conteneur est
+    # recréé (docker compose down) ; il suffit alors de relancer le script d'injection.
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.allow_external_references: "true"
+    restart: unless-stopped

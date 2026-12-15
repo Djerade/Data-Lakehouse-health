@@ -1,0 +1,52 @@
+# OpenMRS 3 de TEST (backend officiel de l'application de référence + MariaDB), AVEC données de démo :
+# l'image 3.8.x crée des patients de démonstration (visites, constantes, diagnostics) au premier démarrage.
+# Bahmni embarque le même OpenMRS : le pipeline le lit de la même façon (API FHIR R4, module fhir2).
+#
+# Démarrage : docker compose up -d   (premier démarrage LONG : 10 à 20 min, création de la base et des données)
+#   suivi : docker logs -f openmrs-backend   (attendre « Server startup in ... ms »)
+# API FHIR : http://localhost:8092/openmrs/ws/fhir2/R4/Patient    Compte : admin / Admin123
+# Pas d'interface web ici (inutile pour l'extraction) : l'API REST/FHIR suffit.
+#
+# Connexion Airflow « openmrs » : Host http://host.docker.internal:8092, Login admin, Password Admin123
+services:
+  backend:
+    image: openmrs/openmrs-reference-application-3-backend:3.8.x
+    container_name: openmrs-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      OMRS_CONFIG_MODULE_WEB_ADMIN: "true"
+      OMRS_CONFIG_AUTO_UPDATE_DATABASE: "true"
+      OMRS_CONFIG_CREATE_TABLES: "true"
+      OMRS_CONFIG_CONNECTION_SERVER: db
+      OMRS_CONFIG_CONNECTION_DATABASE: openmrs
+      OMRS_CONFIG_CONNECTION_USERNAME: openmrs
+      OMRS_CONFIG_CONNECTION_PASSWORD: openmrs   # base locale de test uniquement
+    ports:
+      - "8092:8080"   # 8080 est souvent pris : on expose 8092 sur la machine
+    volumes:
+      - openmrs-data:/openmrs/data
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11.7
+    container_name: openmrs-mariadb
+    command: mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
+    environment:
+      MYSQL_DATABASE: openmrs
+      MYSQL_USER: openmrs
+      MYSQL_PASSWORD: openmrs
+      MYSQL_ROOT_PASSWORD: openmrs
+    healthcheck:
+      test: mysql --user=openmrs --password=openmrs --execute "SHOW DATABASES;"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - db-data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  openmrs-data:
+  db-data:

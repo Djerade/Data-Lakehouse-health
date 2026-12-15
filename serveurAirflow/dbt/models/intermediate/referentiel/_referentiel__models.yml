@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_referentiel__etablissements
+    description: Unités d'organisation DHIS2 avec région (niveau 2) et district (niveau 3).
+    columns:
+      - name: uid_unite
+        data_tests: [unique, not_null]
+
+  - name: int_referentiel__correspondances_etablissements
+    description: >
+      (systeme, id_systeme) -> uid_dhis2. methode = manuel (seed), code (rapprochement automatique)
+      ou identite (DHIS2). Toutes les jointures « site -> établissement » passent par ce modèle.
+    columns:
+      - name: uid_dhis2
+        data_tests: [not_null]
+      # Unicité de (systeme, id_systeme) : tests/correspondances_sans_doublon.sql
+
+  - name: int_referentiel__produits
+    description: Produits de tous les systèmes de stock, avec leur code produit commun (code_produit).

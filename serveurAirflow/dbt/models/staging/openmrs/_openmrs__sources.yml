@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw_openmrs
+    description: >
+      Ressources FHIR R4 d'OpenMRS/Bahmni chargées par data_lake_pipeline (une ressource JSON par ligne,
+      extraction incrémentale sur _lastUpdated). Contient des données personnelles de patients.
+    database: iceberg
+    schema: raw_openmrs
+    loaded_at_field: _charge_le
+    freshness:
+      warn_after: {count: 2, period: day}
+    tables:
+      - name: patients
+        description: Patient
+      - name: rencontres
+        description: Encounter (consultations, visites)
+      - name: observations
+        description: Observation (constantes, résultats, réponses de formulaires)
+      - name: conditions
+        description: Condition (diagnostics)
+      - name: prescriptions
+        description: MedicationRequest
+      - name: sites
+        description: Location
